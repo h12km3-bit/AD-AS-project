@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tariff Shock in AD-AS Model</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #1a1a18;
+    --paper: #f5f0e8;
+    --paper-mid: #ede6d6;
+    --rule: #c8b89a;
+    --rule-light: #ddd0bb;
+    --ad-color: #2a5c8a;
+    --sras-color: #8a2a2a;
+    --sras-new-color: #c0392b;
+    --lras-color: #2a6b2a;
+    --eq-color: #1a1a18;
+    --accent: #8a5c2a;
+    --annotation: #666050;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'EB Garamond', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 24px 60px;
+  }
+
+  /* ── Header ── */
+  .header {
+    width: 100%;
+    max-width: 820px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding: 18px 0 14px;
+    margin-bottom: 32px;
+    text-align: center;
+  }
+  .header-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--annotation);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: clamp(22px, 4vw, 30px);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  .header-sub {
+    font-style: italic;
+    font-size: 14px;
+    color: var(--annotation);
+    margin-top: 6px;
+  }
+
+  /* ── Main layout ── */
+  .main {
+    width: 100%;
+    max-width: 820px;
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* ── Canvas ── */
+  .chart-wrap {
+    position: relative;
+    background: #faf7f1;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ── Side panel ── */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* ── Toggle ── */
+  .toggle-wrap {
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    background: var(--paper-mid);
+  }
+  .toggle-btn {
+    flex: 1;
+    padding: 10px 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'EB Garamond', serif;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: var(--annotation);
+    transition: background 0.2s, color 0.2s;
+    border-right: 1px solid var(--rule);
+  }
+  .toggle-btn:last-child { border-right: none; }
+  .toggle-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* ── Slider block ── */
+  .ctrl-block {
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 16px;
+    background: var(--paper-mid);
+  }
+  .ctrl-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--annotation);
+    margin-bottom: 10px;
+  }
+  .shock-val {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    margin-bottom: 14px;
+  }
+  .shock-val span {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--annotation);
+    margin-left: 4px;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--rule);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--ink);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* ── Equilibrium readout ── */
+  .readout {
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 16px;
+    background: var(--paper-mid);
+  }
+  .readout-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--annotation);
+    margin-bottom: 12px;
+  }
+  .eq-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--rule-light);
+  }
+  .eq-row:last-child { border-bottom: none; }
+  .eq-label {
+    font-size: 14px;
+    color: var(--annotation);
+  }
+  .eq-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .eq-val.down { color: var(--sras-color); }
+  .eq-val.up   { color: #7a4020; }
+  .eq-delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--annotation);
+    margin-top: 2px;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 14px 16px;
+    background: var(--paper-mid);
+  }
+  .legend-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--annotation);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .legend-item:last-child { margin-bottom: 0; }
+  .legend-line {
+    width: 28px;
+    height: 2.5px;
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+  .legend-dash {
+    width: 28px;
+    height: 0;
+    border-top: 2.5px dashed;
+    flex-shrink: 0;
+  }
+
+  /* ── Footer note ── */
+  .footnote {
+    width: 100%;
+    max-width: 820px;
+    border-top: 1px solid var(--rule);
+    padding-top: 14px;
+    margin-top: 32px;
+    font-size: 12px;
+    color: var(--annotation);
+    font-style: italic;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  @media (max-width: 640px) {
+    .main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Macroeconomics · Interactive Diagram</div>
+  <h1>Tariff Shock in AD-AS Model</h1>
+  <div class="header-sub">Aggregate Demand &amp; Aggregate Supply Analysis</div>
+</div>
+
+<div class="main">
+  <!-- Chart -->
+  <div class="chart-wrap">
+    <canvas id="chart" width="520" height="480"></canvas>
+  </div>
+
+  <!-- Controls -->
+  <div class="panel">
+
+    <!-- Run toggle -->
+    <div>
+      <div class="ctrl-label" style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--annotation);margin-bottom:8px;">Time Horizon</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn active" id="btn-short" onclick="setRun('short')">Short Run</button>
+        <button class="toggle-btn" id="btn-long" onclick="setRun('long')">Long Run</button>
+      </div>
+    </div>
+
+    <!-- Tariff slider -->
+    <div class="ctrl-block">
+      <div class="ctrl-label">Tariff Shock Intensity</div>
+      <div class="shock-val" id="shock-display">0 <span>/ 10</span></div>
+      <input type="range" id="shock" min="0" max="10" step="0.1" value="0" oninput="update()">
+    </div>
+
+    <!-- Equilibrium readout -->
+    <div class="readout">
+      <div class="readout-title">Equilibrium Values</div>
+
+      <div class="eq-row">
+        <div>
+          <div class="eq-label">Output (Y)</div>
+          <div class="eq-delta" id="y-delta">—</div>
+        </div>
+        <div class="eq-val" id="y-val" style="text-align:right">—</div>
+      </div>
+      <div class="eq-row">
+        <div>
+          <div class="eq-label">Price Level (P)</div>
+          <div class="eq-delta" id="p-delta">—</div>
+        </div>
+        <div class="eq-val" id="p-val" style="text-align:right">—</div>
+      </div>
+      <div class="eq-row" id="lras-row" style="display:none">
+        <div>
+          <div class="eq-label">Long-run Y*</div>
+        </div>
+        <div class="eq-val" id="ystar-val" style="text-align:right;color:var(--lras-color)">—</div>
+      </div>
+      <div class="eq-row" id="lras-p-row" style="display:none">
+        <div>
+          <div class="eq-label">Long-run P</div>
+        </div>
+        <div class="eq-val" id="plr-val" style="text-align:right;color:var(--lras-color)">—</div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-title">Legend</div>
+      <div class="legend-item">
+        <div class="legend-line" style="background:var(--ad-color)"></div>
+        <div>AD — Aggregate Demand</div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line" style="background:var(--sras-color)"></div>
+        <div>SRAS₀ — Initial Supply</div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line" style="background:var(--sras-new-color);opacity:.7"></div>
+        <div>SRAS₁ — After Shock</div>
+      </div>
+      <div class="legend-item" id="lras-legend">
+        <div class="legend-dash" style="border-color:var(--lras-color)"></div>
+        <div>LRAS — Long-run Supply (Y*)</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footnote">
+  <span>Note: Values are index numbers for illustrative purposes.</span>
+  <span>Drag slider to simulate tariff shock intensity.</span>
+</div>
+
+<script>
+// ── Model parameters ──────────────────────────────────────────────────────────
+const W = 520, H = 480;
+const PAD = { top: 30, right: 30, bottom: 52, left: 52 };
+const plotW = W - PAD.left - PAD.right;
+const plotH = H - PAD.top - PAD.bottom;
+
+// Natural output level (LRAS position)
+const Y_STAR = 100;
+
+// Axis ranges
+const Y_MIN = 50, Y_MAX = 160;
+const P_MIN = 50, P_MAX = 160;
+
+// Map data coords → canvas px
+function cx(y) { return PAD.left + (y - Y_MIN) / (Y_MAX - Y_MIN) * plotW; }
+function cy(p) { return PAD.top  + (1 - (p - P_MIN) / (P_MAX - P_MIN)) * plotH; }
+
+// ── Curve functions ───────────────────────────────────────────────────────────
+//
+// DESIGN PRINCIPLE:
+//   Y* = 100 (potential output, LRAS is ALWAYS fixed here)
+//   Initial equilibrium E₀ is designed to sit exactly on LRAS: Y=100, P=100
+//   Tariff shock shifts SRAS LEFT → new short-run E₁ has Y < Y*, P > 100
+//   LRAS never moves.
+//
+// AD:  P = A - k·Y  (downward sloping)
+//   We want adP(100) = 100  →  A = 100 + k·100
+const AD_K = 1.1;
+const AD_A = 100 + AD_K * Y_STAR;   // = 210, ensures AD passes through (Y*,100)
+function adP(y) { return AD_A - AD_K * y; }
+
+// SRAS: P = B₀ + m·Y  (upward sloping)
+//   We want srasP(100, 0) = 100  →  B₀ = 100 - m·100
+const SRAS_M = 0.5;
+const SRAS_B0 = 100 - SRAS_M * Y_STAR;   // = 50
+// Tariff shock raises costs → intercept rises → curve shifts LEFT (up)
+// shift ∈ [0,10]: each unit adds 4 to intercept
+function srasP(y, shift) { return (SRAS_B0 + shift * 4) + SRAS_M * y; }
+
+// Short-run equilibrium: AD = SRAS₁
+//   AD_A - k·Y = (B₀ + shock·4) + m·Y
+//   Y = (AD_A - B₀ - shock·4) / (k + m)
+function equilibrium(shift) {
+  const B = SRAS_B0 + shift * 4;
+  const Y = (AD_A - B) / (AD_K + SRAS_M);
+  const P = adP(Y);
+  return { Y, P };
+}
+
+// Long-run equilibrium: always at (Y*, P_LR) where AD crosses LRAS
+function lrEquilibrium() {
+  return { Y: Y_STAR, P: adP(Y_STAR) };
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let run = 'short';
+let shock = 0;
+
+function setRun(r) {
+  run = r;
+  document.getElementById('btn-short').classList.toggle('active', r === 'short');
+  document.getElementById('btn-long').classList.toggle('active', r === 'long');
+  document.getElementById('lras-row').style.display   = r === 'long' ? '' : 'none';
+  document.getElementById('lras-p-row').style.display = r === 'long' ? '' : 'none';
+  update();
+}
+
+function update() {
+  shock = parseFloat(document.getElementById('shock').value);
+  document.getElementById('shock-display').innerHTML =
+    `${shock.toFixed(1)} <span>/ 10</span>`;
+  draw();
+  updateReadout();
+}
+
+// ── Readout ───────────────────────────────────────────────────────────────────
+function updateReadout() {
+  const eq0 = equilibrium(0);
+  const eq1 = equilibrium(shock);
+
+  const dY = eq1.Y - eq0.Y;
+  const dP = eq1.P - eq0.P;
+
+  document.getElementById('y-val').textContent = eq1.Y.toFixed(1);
+  document.getElementById('p-val').textContent = eq1.P.toFixed(1);
+  document.getElementById('y-val').className = 'eq-val' + (dY < 0 ? ' down' : dY > 0 ? ' up' : '');
+  document.getElementById('p-val').className = 'eq-val' + (dP > 0 ? ' up' : '');
+
+  document.getElementById('y-delta').textContent =
+    shock > 0 ? `Δ ${dY >= 0 ? '+' : ''}${dY.toFixed(1)}` : '—';
+  document.getElementById('p-delta').textContent =
+    shock > 0 ? `Δ ${dP >= 0 ? '+' : ''}${dP.toFixed(1)}` : '—';
+
+  if (run === 'long') {
+    const eqLR = lrEquilibrium();
+    document.getElementById('ystar-val').textContent = eqLR.Y.toFixed(1);
+    document.getElementById('plr-val').textContent   = eqLR.P.toFixed(1);
+  }
+}
+
+// ── Draw ──────────────────────────────────────────────────────────────────────
+function draw() {
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+
+  const dpr = window.devicePixelRatio || 1;
+
+  // ── Grid ──
+  ctx.strokeStyle = '#ddd0bb';
+  ctx.lineWidth = 0.75;
+  ctx.setLineDash([3, 4]);
+  const gridSteps = 5;
+  for (let i = 1; i < gridSteps; i++) {
+    const gx = PAD.left + (i / gridSteps) * plotW;
+    const gy = PAD.top  + (i / gridSteps) * plotH;
+    ctx.beginPath(); ctx.moveTo(gx, PAD.top); ctx.lineTo(gx, PAD.top + plotH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(PAD.left, gy); ctx.lineTo(PAD.left + plotW, gy); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // ── Axes ──
+  ctx.strokeStyle = '#1a1a18';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(PAD.left, PAD.top); ctx.lineTo(PAD.left, PAD.top + plotH);
+  ctx.lineTo(PAD.left + plotW, PAD.top + plotH);
+  ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = '#1a1a18';
+  ctx.font = '500 14px "EB Garamond", serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Output (Y)', PAD.left + plotW / 2, H - 10);
+  ctx.save();
+  ctx.translate(16, PAD.top + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Price Level (P)', 0, 0);
+  ctx.restore();
+
+  // Tick marks + numbers
+  ctx.font = '11px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#888070';
+  ctx.textAlign = 'center';
+  const yTicks = [60, 80, 100, 120, 140];
+  yTicks.forEach(v => {
+    const x = cx(v);
+    ctx.fillText(v, x, PAD.top + plotH + 16);
+    ctx.beginPath(); ctx.moveTo(x, PAD.top + plotH); ctx.lineTo(x, PAD.top + plotH + 4);
+    ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; ctx.stroke();
+  });
+  ctx.textAlign = 'right';
+  const pTicks = [60, 80, 100, 120, 140];
+  pTicks.forEach(v => {
+    const y = cy(v);
+    ctx.fillText(v, PAD.left - 8, y + 4);
+    ctx.beginPath(); ctx.moveTo(PAD.left - 3, y); ctx.lineTo(PAD.left, y);
+    ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; ctx.stroke();
+  });
+
+  // ── LRAS: always vertical at Y*, never moves ──
+  {
+    const lx = cx(Y_STAR);
+    ctx.strokeStyle = run === 'long' ? '#2a6b2a' : '#2a6b2a44';
+    ctx.lineWidth = run === 'long' ? 2.5 : 1.5;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(lx, PAD.top + 4);
+    ctx.lineTo(lx, PAD.top + plotH - 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = run === 'long' ? '#2a6b2a' : '#2a6b2a88';
+    ctx.font = 'italic 13px "EB Garamond", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('LRAS', lx + 5, PAD.top + 18);
+    // Y* tick label on x-axis
+    ctx.fillStyle = '#2a6b2a';
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Y*', lx, PAD.top + plotH + 28);
+  }
+
+  // ── AD curve ──
+  drawCurve(ctx, y => adP(y), '#2a5c8a', 2.5, 'AD');
+
+  // ── SRAS₀ (only if shock > 0) ──
+  if (shock > 0) {
+    drawCurve(ctx, y => srasP(y, 0), '#8a2a2a', 1.8, 'SRAS₀', true);
+  } else {
+    drawCurve(ctx, y => srasP(y, 0), '#8a2a2a', 2.5, 'SRAS₀');
+  }
+
+  // ── SRAS₁ (shifted) ──
+  if (shock > 0) {
+    drawCurve(ctx, y => srasP(y, shock), '#c0392b', 2.5, 'SRAS₁');
+  }
+
+  // ── Equilibrium points ──
+  const eq0 = equilibrium(0);
+  const eq1 = equilibrium(shock);
+
+  if (shock > 0) {
+    // Old equilibrium (faded)
+    drawEquilibrium(ctx, eq0.Y, eq0.P, '#aaa', '#eee', 'E₀', 'right');
+    // Dashed drop lines to axes (new)
+    drawDroplines(ctx, eq1.Y, eq1.P, '#c0392b');
+    // New equilibrium
+    drawEquilibrium(ctx, eq1.Y, eq1.P, '#1a1a18', '#f5f0e8', 'E₁', 'right');
+
+    // Long-run adjustment arrow
+    if (run === 'long') {
+      drawLongRunArrow(ctx, eq1);
+    }
+  } else {
+    drawDroplines(ctx, eq0.Y, eq0.P, '#2a5c8a');
+    drawEquilibrium(ctx, eq0.Y, eq0.P, '#1a1a18', '#f5f0e8', 'E₀', 'right');
+  }
+}
+
+function drawCurve(ctx, fn, color, lw, label, faded) {
+  ctx.strokeStyle = faded ? color + '55' : color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  let first = true;
+  for (let y = Y_MIN; y <= Y_MAX; y += 0.5) {
+    const p = fn(y);
+    if (p < P_MIN || p > P_MAX) continue;
+    const px = cx(y), py = cy(p);
+    if (first) { ctx.moveTo(px, py); first = false; }
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Label at end of curve
+  if (!faded) {
+    // find last visible point
+    let lastY = Y_MAX, lastP;
+    for (let y = Y_MAX; y >= Y_MIN; y -= 0.5) {
+      const p = fn(y);
+      if (p >= P_MIN && p <= P_MAX) { lastY = y; lastP = p; break; }
+    }
+    if (lastP !== undefined) {
+      ctx.fillStyle = color;
+      ctx.font = 'italic 13px "EB Garamond", serif';
+      ctx.textAlign = 'left';
+      // place label just past end
+      const slope = fn(lastY) - fn(lastY - 2);
+      const angle = Math.atan2(-slope, 2);
+      ctx.save();
+      ctx.translate(cx(lastY) + 6, cy(lastP) - 4);
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+  }
+}
+
+function drawDroplines(ctx, Y, P, color) {
+  ctx.strokeStyle = color + '55';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(cx(Y), cy(P));
+  ctx.lineTo(cx(Y), PAD.top + plotH);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx(Y), cy(P));
+  ctx.lineTo(PAD.left, cy(P));
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawEquilibrium(ctx, Y, P, fill, stroke, label, align) {
+  const x = cx(Y), y = cy(P);
+  ctx.beginPath();
+  ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = fill === '#aaa' ? '#aaa' : '#1a1a18';
+  ctx.font = '500 13px "EB Garamond", serif';
+  ctx.textAlign = align === 'right' ? 'left' : 'right';
+  ctx.fillText(label, x + 9, y - 7);
+}
+
+function drawLongRunArrow(ctx, eq1) {
+  // In the long run, wages adjust → SRAS shifts back → economy returns to Y*
+  // The long-run equilibrium is where AD meets LRAS: (Y*, adP(Y*)) = (100, 100)
+  const eqLR = lrEquilibrium();
+  const x1 = cx(eq1.Y), y1 = cy(eq1.P);
+  const x2 = cx(eqLR.Y), y2 = cy(eqLR.P);
+
+  // Draw curved arrow from E₁ toward E_LR
+  ctx.strokeStyle = '#2a6b2a';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 3]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  // gentle curve toward LR point
+  const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 18;
+  ctx.quadraticCurveTo(mx, my, x2 - 8, y2 + 8);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Arrowhead
+  ctx.fillStyle = '#2a6b2a';
+  ctx.beginPath();
+  const angle = Math.atan2((y2 + 8) - my, (x2 - 8) - mx);
+  ctx.translate(x2 - 8, y2 + 8);
+  ctx.rotate(angle);
+  ctx.moveTo(8, 0);
+  ctx.lineTo(-2, -4);
+  ctx.lineTo(-2, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.setTransform(1,0,0,1,0,0);
+
+  // Label
+  ctx.fillStyle = '#2a6b2a';
+  ctx.font = 'italic 11px "EB Garamond", serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('LR adjustment', mx, my - 6);
+
+  // Mark the LR equilibrium point
+  ctx.beginPath();
+  ctx.arc(cx(eqLR.Y), cy(eqLR.P), 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#2a6b2a';
+  ctx.fill();
+  ctx.strokeStyle = '#f5f0e8';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#2a6b2a';
+  ctx.font = '500 13px "EB Garamond", serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('E_LR', cx(eqLR.Y) + 8, cy(eqLR.P) - 6);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+update();
+</script>
+</body>
+</html>
